@@ -167,6 +167,22 @@ function bkp_admin_handle_actions() {
         wp_safe_redirect(admin_url('admin.php?page=bkp-settings')); exit;
     }
 
+    if ($action==='regenerate_inventory_share_link') {
+        if(!current_user_can('manage_options')) wp_die('Geen toegang.');
+        check_admin_referer('bkp_regenerate_inventory_share_link');
+        bkp_inventory_generate_public_token();
+        bkp_admin_set_notice('success','Er is een nieuwe openbare inschrijflink voor inventarisaties aangemaakt. De vorige link werkt niet meer.');
+        wp_safe_redirect(admin_url('admin.php?page=bkp-settings')); exit;
+    }
+
+    if ($action==='disable_inventory_share_link') {
+        if(!current_user_can('manage_options')) wp_die('Geen toegang.');
+        check_admin_referer('bkp_disable_inventory_share_link');
+        bkp_inventory_disable_public_token();
+        bkp_admin_set_notice('success','De openbare inschrijflink voor inventarisaties is uitgezet.');
+        wp_safe_redirect(admin_url('admin.php?page=bkp-settings')); exit;
+    }
+
     if ($action==='save_frontend_permissions') {
         if(!current_user_can('manage_options')) wp_die('Geen toegang.');
         check_admin_referer('bkp_save_frontend_permissions');
@@ -748,5 +764,16 @@ function bkp_admin_settings_page() {
     $configured=(bool)get_option('bkp_access_hash');
     echo '<div class="wrap bkp-admin-wrap"><h1>Instellingen</h1>'; bkp_admin_show_notice();
     echo '<p class="bkp-admin-lead">Algemene instellingen van de afgeschermde jaarplanner. Deze pagina importeert of wijzigt geen planningregels.</p><section class="bkp-admin-panel">';
-    echo '<form method="post">'; wp_nonce_field('bkp_save_settings'); echo '<input type="hidden" name="bkp_admin_action" value="save_settings"><table class="form-table"><tr><th>Beveiliging</th><td><strong>'.($configured?'Algemeen kijkwachtwoord ingesteld':'Nog geen algemeen kijkwachtwoord ingesteld').'</strong></td></tr><tr><th><label for="access_password">Nieuw algemeen kijkwachtwoord</label></th><td><input class="regular-text" type="password" id="access_password" name="access_password" autocomplete="new-password"><p class="description">Leeg laten om het huidige algemene kijkwachtwoord te behouden.</p></td></tr><tr><th><label for="season">Seizoen</label></th><td><input class="regular-text" id="season" name="season" value="'.esc_attr(get_option('bkp_season','2026-2027')).'"></td></tr><tr><th><label for="carnival_period">Carnavalperiode</label></th><td><input class="regular-text" id="carnival_period" name="carnival_period" value="'.esc_attr(get_option('bkp_carnival_period','')).'"></td></tr><tr><th><label for="intro_text">Introtekst</label></th><td><textarea class="large-text" rows="4" id="intro_text" name="intro_text">'.esc_textarea(get_option('bkp_intro_text','Alle activiteiten, taken, inventarisaties en aandachtspunten voor het carnavalsseizoen op één plek.')).'</textarea></td></tr></table>'; submit_button('Instellingen opslaan'); echo '</form></section></div>';
+    echo '<form method="post">'; wp_nonce_field('bkp_save_settings'); echo '<input type="hidden" name="bkp_admin_action" value="save_settings"><table class="form-table"><tr><th>Beveiliging</th><td><strong>'.($configured?'Algemeen kijkwachtwoord ingesteld':'Nog geen algemeen kijkwachtwoord ingesteld').'</strong></td></tr><tr><th><label for="access_password">Nieuw algemeen kijkwachtwoord</label></th><td><input class="regular-text" type="password" id="access_password" name="access_password" autocomplete="new-password"><p class="description">Leeg laten om het huidige algemene kijkwachtwoord te behouden.</p></td></tr><tr><th><label for="season">Seizoen</label></th><td><input class="regular-text" id="season" name="season" value="'.esc_attr(get_option('bkp_season','2026-2027')).'"></td></tr><tr><th><label for="carnival_period">Carnavalperiode</label></th><td><input class="regular-text" id="carnival_period" name="carnival_period" value="'.esc_attr(get_option('bkp_carnival_period','')).'"></td></tr><tr><th><label for="intro_text">Introtekst</label></th><td><textarea class="large-text" rows="4" id="intro_text" name="intro_text">'.esc_textarea(get_option('bkp_intro_text','Alle activiteiten, taken, inventarisaties en aandachtspunten voor het carnavalsseizoen op één plek.')).'</textarea></td></tr></table>'; submit_button('Instellingen opslaan'); echo '</form></section>';
+
+    $inventory_share_url = function_exists('bkp_inventory_public_url') ? bkp_inventory_public_url() : '';
+    echo '<section class="bkp-admin-panel"><h2>Openbare inschrijflink inventarisaties</h2><p class="description">Deze link opent een losse pagina met alleen de inventarisaties (open bovenaan) en werkt voor iedereen, ook zonder algemeen wachtwoord of persoonlijk account. Deel de link alleen met wie zich mag inschrijven; wie de link niet heeft kan er niet bij.</p>';
+    if ($inventory_share_url !== '') {
+        echo '<p><input type="text" readonly class="regular-text" id="bkp-inv-share-url" value="'.esc_attr($inventory_share_url).'" onclick="this.select()"> <button type="button" class="button" onclick="var f=document.getElementById(\'bkp-inv-share-url\');f.select();if(navigator.clipboard){navigator.clipboard.writeText(f.value);}else{document.execCommand(\'copy\');}this.textContent=\'Gekopieerd!\';var b=this;window.setTimeout(function(){b.textContent=\'Kopiëren\';},2000);">Kopiëren</button></p>';
+        echo '<form method="post" style="display:inline-block;margin-right:8px">'; wp_nonce_field('bkp_regenerate_inventory_share_link'); echo '<input type="hidden" name="bkp_admin_action" value="regenerate_inventory_share_link">'; submit_button('Nieuwe link genereren (oude stopt direct)','secondary','submit',false); echo '</form>';
+        echo '<form method="post" style="display:inline-block" onsubmit="return confirm(\'Weet je zeker dat je de openbare inschrijflink wilt uitzetten? De huidige link werkt dan niet meer.\');">'; wp_nonce_field('bkp_disable_inventory_share_link'); echo '<input type="hidden" name="bkp_admin_action" value="disable_inventory_share_link">'; submit_button('Link uitzetten','delete','submit',false); echo '</form>';
+    } else {
+        echo '<form method="post">'; wp_nonce_field('bkp_regenerate_inventory_share_link'); echo '<input type="hidden" name="bkp_admin_action" value="regenerate_inventory_share_link">'; submit_button('Openbare inschrijflink aanmaken','primary','submit',false); echo '</form>';
+    }
+    echo '</section></div>';
 }

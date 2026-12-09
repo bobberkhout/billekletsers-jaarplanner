@@ -412,6 +412,32 @@
       });
     });
 
+    document.querySelectorAll('[data-bkp-copy-link]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const wrap = button.closest('[data-bkp-copy-wrap]');
+        const input = wrap ? wrap.querySelector('[data-bkp-copy-source]') : null;
+        const value = input ? input.value : '';
+        if (!value) return;
+        const original = button.textContent;
+        const showDone = () => {
+          button.textContent = 'Gekopieerd!';
+          window.setTimeout(() => { button.textContent = original; }, 2000);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(value).then(showDone).catch(() => {
+            if (!input) return;
+            input.select();
+            document.execCommand('copy');
+            showDone();
+          });
+        } else if (input) {
+          input.select();
+          document.execCommand('copy');
+          showDone();
+        }
+      });
+    });
+
     document.querySelectorAll('[data-bkp-responsibility-url]').forEach((card) => {
       const openCard = () => {
         const url = String(card.dataset.bkpResponsibilityUrl || '');

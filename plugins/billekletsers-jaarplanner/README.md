@@ -165,3 +165,12 @@ Deze update wijzigt uitsluitend frontend-CSS en JavaScript. Er wordt geen planni
 ## Versie 1.5.5 – uitbreidingspunten voor persoonlijke modules
 
 De frontend bevat nu veilige WordPress-hooks voor persoonlijke navigatie-items, extra blokken op het overzicht en extra panelen. Hierdoor kan de losse Billeplein-plugin integreren zonder planningdata te wijzigen of de sociale functionaliteit in de Jaarplanner zelf op te nemen. Zonder uitbreidingsplugin verandert de zichtbare Jaarplanner niet.
+
+
+## Versie 1.6.0 – openbare inschrijflink en export via de frontend voor inventarisaties
+
+- **Exporteren naar Excel** staat nu ook direct bij elke inventarisatie op de frontend, zichtbaar voor wie daar rechten voor heeft (beheerders en gebruikers met frontend-rechten op Inventarisaties). Voorheen kon dit alleen vanuit wp-admin.
+- Nieuwe **openbare, wachtwoordloze inschrijflink** voor inventarisaties: via **Jaarplanner → Instellingen** kan een unieke, kopieerbare link worden aangemaakt die een losse pagina opent met uitsluitend de inventarisaties — open inventarisaties bovenaan, daarna op sluitdatum. Deze link werkt voor iedereen die hem heeft, zonder algemeen kijkwachtwoord en zonder persoonlijk account, en geeft verder geen toegang tot de rest van de jaarplanning. De link kan op elk moment opnieuw worden gegenereerd (oude link stopt dan direct) of volledig worden uitgezet.
+- Beheerders en gebruikers met frontend-rechten op Inventarisaties zien in het Inventarisaties-tabblad zelf ook een "Kopiëren"-knop met dezelfde link.
+- De lijst met inventarisaties toont voortaan overal open inventarisaties bovenaan, zowel in het gewone dashboard als op de openbare link.
+- Bestaande inzendingen, koppelingen en rechten blijven ongewijzigd; dit voegt alleen een nieuwe, apart beveiligde toegangsweg toe.
