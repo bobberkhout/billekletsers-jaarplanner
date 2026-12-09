@@ -34,6 +34,7 @@
 .bkp-inventory-meta div{display:grid;gap:2px}.bkp-inventory-meta dt{font-size:.75rem;font-weight:850;text-transform:uppercase;letter-spacing:.04em;color:var(--bkp-muted)}.bkp-inventory-meta dd{margin:0;font-weight:700}
 .bkp-inventory-form{display:grid;gap:12px;margin-top:auto}.bkp-inventory-fields{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px}.bkp-inventory-fields label{display:grid;gap:5px;font-weight:750}.bkp-inventory-submit{display:flex;align-items:center;gap:12px}.bkp-inventory-submit small{color:var(--bkp-muted)}
 .bkp-inventory-closed{border-radius:10px;padding:12px;background:#f3f3f3;color:var(--bkp-muted);font-weight:700}.bkp-inventory-notice{border-radius:10px;padding:11px 12px;font-weight:700}.bkp-inventory-notice.is-success{background:#eaf7ed;color:#176329}.bkp-inventory-notice.is-error{background:#fff0f0;color:#8b1119}.bkp-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.bkp-inventory-email-field{display:grid;gap:5px;font-weight:750}.bkp-inventory-email-hint{color:var(--bkp-muted);margin-top:-6px}.bkp-inventory-edit-hint{margin:0;padding:9px 12px;border-radius:10px;background:#fff6e6;color:#7a5200;font-weight:700}
 .bkp-front-inventory-summary{display:grid;gap:3px;min-width:120px}.bkp-front-inventory-summary span{color:var(--bkp-muted);font-size:.8rem}
 @media(max-width:850px){.bkp-inventory-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.bkp-inventory-fields{grid-template-columns:1fr}.bkp-inventory-submit{align-items:stretch;flex-direction:column}.bkp-inventory-submit .bkp-btn{width:100%}}
@@ -52,8 +53,12 @@
 .bkp-inventory-share-controls{display:flex;gap:10px}
 .bkp-copy-input{flex:1 1 auto;min-width:0;border:1px solid var(--bkp-line);border-radius:10px;padding:9px 12px;background:var(--bkp-bg,#f7f4f4);color:var(--bkp-ink);font:inherit}
 .bkp-inventory-share-hint{margin:0;color:var(--bkp-muted);font-size:.86rem}
-.bkp-inventory-manage{display:flex;justify-content:flex-end;margin-top:-6px}
+.bkp-inventory-manage{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-top:-6px}
 .bkp-inventory-export{padding:7px 14px;font-size:.82rem}
+.bkp-inventory-item-share{display:inline-flex}
+.bkp-inventory-item-share-input{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.bkp-inventory-focus-hint{margin:0 0 14px;font-weight:750}.bkp-inventory-focus-hint a{color:var(--bkp-red,#d20f2f);text-decoration:none}.bkp-inventory-focus-hint a:hover{text-decoration:underline}
+.bkp-inventory-grid--focused{max-width:760px}
 @media(max-width:520px){.bkp-inventory-share-controls{flex-direction:column}.bkp-inventory-manage{justify-content:flex-start}}
 
 /* Losse openbare pagina (alleen inventarisaties, geen wachtwoord nodig) */
@@ -64,6 +69,12 @@
 .bkp-public-inventory-head h1{margin:0 0 4px;font-size:1.7rem}
 .bkp-public-inventory-head p{margin:0;color:var(--bkp-muted)}
 @media(max-width:520px){.bkp-public-inventory-head{flex-direction:column;align-items:flex-start;gap:12px}}
+.bkp-public-upcoming{margin-top:28px}
+.bkp-upcoming-list .bkp-upcoming-row{display:grid;grid-template-columns:155px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--bkp-line);color:var(--bkp-ink)}
+.bkp-upcoming-list .bkp-upcoming-row:first-child{border-top:0}
+.bkp-public-login-cta{margin-top:18px}
+@media(max-width:1050px){.bkp-upcoming-list .bkp-upcoming-row{grid-template-columns:145px 1fr}.bkp-upcoming-list .bkp-upcoming-row span{grid-column:2}}
+@media(max-width:520px){.bkp-upcoming-list .bkp-upcoming-row{grid-template-columns:1fr;gap:3px}.bkp-upcoming-list .bkp-upcoming-row span{grid-column:1}}
 
 /* Projecten als centrale kapstok. */
 .bkp-project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem}

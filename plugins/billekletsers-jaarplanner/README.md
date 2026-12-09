@@ -167,6 +167,32 @@ Deze update wijzigt uitsluitend frontend-CSS en JavaScript. Er wordt geen planni
 De frontend bevat nu veilige WordPress-hooks voor persoonlijke navigatie-items, extra blokken op het overzicht en extra panelen. Hierdoor kan de losse Billeplein-plugin integreren zonder planningdata te wijzigen of de sociale functionaliteit in de Jaarplanner zelf op te nemen. Zonder uitbreidingsplugin verandert de zichtbare Jaarplanner niet.
 
 
+## Versie 1.6.4 – meer pagina-gevoel op de openbare inschrijfpagina
+
+- Het inschrijfformulier (vooral bij "Link naar dit item") is **breder** geworden, zodat het minder als een los formuliertje aanvoelt.
+- Onderaan de openbare pagina staat nu een blok **"Komende activiteiten"** met de eerstvolgende activiteiten die een beheerder al heeft gemarkeerd als "Openbare website" bij de activiteit — dezelfde markering die ook voor de verenigingswebsite wordt gebruikt. Interne notities, verantwoordelijken en niet-gemarkeerde activiteiten komen hier nooit in te staan.
+- Daaronder staat een uitnodiging om **in te loggen** ("Heb je al een persoonlijk account?") met een knop naar de inlogpagina van de jaarplanner, en — als aanmelden open staat — een knop om je te registreren als lid.
+- Geen plaatje/afbeelding toegevoegd: in overleg bepaald dat de pagina met bovenstaande al genoeg aankleding heeft.
+
+## Versie 1.6.3 – "Link naar dit item" toont nu echt alleen die inventarisatie
+
+- Fix: de knop **"Link naar dit item"** sprong voorheen alleen naar de juiste inventarisatie, maar liet daarbij nog steeds alle andere inventarisaties op dezelfde pagina zien. Zo'n link toont nu echt alléén die ene inventarisatie.
+- Op die pagina staat bovenaan een link **"← Bekijk alle inventarisaties"** om vanaf daar alsnog naar het volledige overzicht te gaan.
+
+## Versie 1.6.2 – verkorte link, link per inventarisatie en vooringevulde e-mail
+
+- De openbare inschrijflink is voortaan een **stuk korter** (bijv. `.../?i=ab12cd34ef` in plaats van een lange, cryptische code). Oude, al gedeelde links met de lange vorm blijven ook gewoon werken.
+- Beheerders en gebruikers met frontend-rechten op Inventarisaties zien nu bij **elke losse inventarisatie** een knop "Link naar dit item": een eigen deelbare link die direct naar die specifieke inventarisatie springt, maar vanaf dezelfde pagina blijven ook alle andere inventarisaties gewoon zichtbaar en bereikbaar.
+- Wie al **ingelogd** is en het inschrijfformulier via de openbare link opent, ziet voortaan ook automatisch zijn/haar eigen e-mailadres al ingevuld (nog steeds aan te passen).
+
+## Versie 1.6.1 – e-mailbevestiging en wijzigen bij de openbare inschrijflink
+
+- Wie zich inschrijft via de **openbare inschrijflink** van een inventarisatie vult voortaan verplicht een **e-mailadres** in.
+- Na het inschrijven ontvangt die persoon automatisch een **bevestigingsmail** met de ingevulde naam en het aantal.
+- Die bevestigingsmail bevat een persoonlijke **wijzig-link**: hiermee kan iemand zonder account later terugkomen, zijn eigen inschrijving voorgevuld terugzien en de gegevens aanpassen door het formulier opnieuw te versturen.
+- Het e-mailadres is zichtbaar bij **Inventarisatieresultaten** in wp-admin en wordt meegenomen in de Excel-/CSV-export.
+- Dit geldt alleen voor inschrijvingen via de openbare link; inschrijven via een persoonlijk account of het algemeen kijkwachtwoord verandert niet.
+
 ## Versie 1.6.0 – openbare inschrijflink en export via de frontend voor inventarisaties
 
 - **Exporteren naar Excel** staat nu ook direct bij elke inventarisatie op de frontend, zichtbaar voor wie daar rechten voor heeft (beheerders en gebruikers met frontend-rechten op Inventarisaties). Voorheen kon dit alleen vanuit wp-admin.

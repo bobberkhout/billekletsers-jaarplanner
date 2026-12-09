@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 
-const BKP_INVENTORY_RESPONSE_SCHEMA = '1.0.0';
+const BKP_INVENTORY_RESPONSE_SCHEMA = '1.1.0';
 
 function bkp_inventory_response_table() {
     global $wpdb;
@@ -20,13 +20,16 @@ function bkp_inventory_install_table() {
         name varchar(190) NOT NULL,
         name_key varchar(64) NOT NULL,
         quantity int(10) unsigned NOT NULL DEFAULT 0,
+        email varchar(190) NOT NULL DEFAULT '',
+        edit_token varchar(64) NOT NULL DEFAULT '',
         user_id bigint(20) unsigned NOT NULL DEFAULT 0,
         created_at datetime NOT NULL,
         updated_at datetime NOT NULL,
         PRIMARY KEY  (id),
         UNIQUE KEY inventory_season_name (inventory_id, season, name_key),
         KEY inventory_season (inventory_id, season),
-        KEY user_id (user_id)
+        KEY user_id (user_id),
+        KEY edit_token (edit_token)
     ) {$charset_collate};";
     dbDelta($sql);
     update_option('bkp_inventory_response_schema', BKP_INVENTORY_RESPONSE_SCHEMA, false);
@@ -82,20 +85,50 @@ function bkp_inventory_public_token_valid($submitted) {
     return $stored !== '' && $submitted !== '' && hash_equals($stored, $submitted);
 }
 
+/** Korte, leesbare code als vriendelijk alias voor de lange token in de URL. */
+function bkp_inventory_public_short() {
+    return (string) get_option('bkp_inventory_public_short', '');
+}
+
+function bkp_inventory_generate_short_code() {
+    $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789'; // zonder verwarrende tekens (0/o, 1/l/i)
+    $code = '';
+    for ($i = 0; $i < 10; $i++) {
+        $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+    }
+    return $code;
+}
+
 function bkp_inventory_public_url() {
     $token = bkp_inventory_public_token();
     if ($token === '') return '';
-    return add_query_arg('bkp_inventory_token', $token, home_url('/'));
+    $short = bkp_inventory_public_short();
+    if ($short === '') {
+        // Bestond deze link al vóór de verkorte vorm? Dan krijgt hij er nu alsnog één.
+        $short = bkp_inventory_generate_short_code();
+        update_option('bkp_inventory_public_short', $short, false);
+    }
+    return add_query_arg('i', $short, home_url('/'));
 }
 
 function bkp_inventory_generate_public_token() {
     $token = bin2hex(random_bytes(20));
     update_option('bkp_inventory_public_token', $token, false);
+    update_option('bkp_inventory_public_short', bkp_inventory_generate_short_code(), false);
     return $token;
 }
 
 function bkp_inventory_disable_public_token() {
     delete_option('bkp_inventory_public_token');
+    delete_option('bkp_inventory_public_short');
+}
+
+/** Lost de korte code uit de URL op naar de echte, lange token. */
+function bkp_inventory_resolve_short_code($submitted) {
+    $submitted = trim((string) $submitted);
+    $stored = bkp_inventory_public_short();
+    if ($stored === '' || $submitted === '' || !hash_equals($stored, $submitted)) return '';
+    return bkp_inventory_public_token();
 }
 
 /** Open inventarisaties eerst, daarna op sluitdatum, dan alfabetisch. */
@@ -152,7 +185,7 @@ function bkp_inventory_response_count_for_season($season = '') {
     return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE season = %s", $season));
 }
 
-function bkp_inventory_upsert_response($inventory_id, $name, $quantity, $user_id = 0, $season = '') {
+function bkp_inventory_upsert_response($inventory_id, $name, $quantity, $user_id = 0, $season = '', $email = '') {
     global $wpdb;
     $inventory_id = absint($inventory_id);
     $post = get_post($inventory_id);
@@ -166,18 +199,26 @@ function bkp_inventory_upsert_response($inventory_id, $name, $quantity, $user_id
     $quantity = intval($quantity);
     if ($quantity < 0 || $quantity > 100000) return new WP_Error('invalid_quantity', 'Vul een aantal tussen 0 en 100.000 in.');
 
+    $email = $email !== '' ? sanitize_email($email) : '';
+
     $season = $season !== '' ? sanitize_text_field($season) : bkp_inventory_current_season();
     $table = bkp_inventory_response_table();
     $now = current_time('mysql');
+    // edit_token wordt alleen gebruikt als dit een nieuwe rij is: bij een
+    // bestaande rij (ON DUPLICATE KEY) blijft het oorspronkelijke token staan,
+    // zodat een eerder verstuurde wijzig-link blijft werken.
+    $edit_token = bin2hex(random_bytes(20));
     $sql = $wpdb->prepare(
-        "INSERT INTO {$table} (inventory_id, season, name, name_key, quantity, user_id, created_at, updated_at)
-         VALUES (%d, %s, %s, %s, %d, %d, %s, %s)
-         ON DUPLICATE KEY UPDATE name = VALUES(name), quantity = VALUES(quantity), user_id = VALUES(user_id), updated_at = VALUES(updated_at)",
+        "INSERT INTO {$table} (inventory_id, season, name, name_key, quantity, email, edit_token, user_id, created_at, updated_at)
+         VALUES (%d, %s, %s, %s, %d, %s, %s, %d, %s, %s)
+         ON DUPLICATE KEY UPDATE name = VALUES(name), quantity = VALUES(quantity), email = VALUES(email), user_id = VALUES(user_id), updated_at = VALUES(updated_at)",
         $inventory_id,
         $season,
         $name,
         bkp_inventory_name_key($name),
         $quantity,
+        $email,
+        $edit_token,
         absint($user_id),
         $now,
         $now
@@ -200,6 +241,47 @@ function bkp_inventory_existing_response_for_name($inventory_id, $name, $season 
         $season,
         bkp_inventory_name_key($name)
     ));
+}
+
+/** Zoekt een eerdere inschrijving op basis van het persoonlijke wijzig-token uit de bevestigingsmail. */
+function bkp_inventory_response_by_edit_token($inventory_id, $edit_token) {
+    global $wpdb;
+    $inventory_id = absint($inventory_id);
+    $edit_token = trim((string) $edit_token);
+    if (!$inventory_id || $edit_token === '') return null;
+    $season = bkp_inventory_current_season();
+    $table = bkp_inventory_response_table();
+    $row = $wpdb->get_row($wpdb->prepare(
+        "SELECT * FROM {$table} WHERE inventory_id = %d AND season = %s AND edit_token = %s LIMIT 1",
+        $inventory_id,
+        $season,
+        $edit_token
+    ));
+    if (!$row || !hash_equals((string) $row->edit_token, $edit_token)) return null;
+    return $row;
+}
+
+/** Stuurt een bevestiging met wijzig-link na een inschrijving via de openbare link. */
+function bkp_inventory_send_public_confirmation($post, $name, $quantity, $email, $edit_token, $public_token) {
+    if (!is_email($email) || $edit_token === '') return;
+    $base_url = bkp_inventory_public_url();
+    if ($base_url === '') return;
+    $edit_url = add_query_arg(
+        array(
+            'bkp_inventory_edit' => absint($post->ID),
+            'bkp_inventory_edit_token' => $edit_token,
+        ),
+        $base_url
+    ) . '#inventory-' . absint($post->ID);
+
+    $subject = 'Bevestiging inschrijving: ' . $post->post_title;
+    $message = "Bedankt voor je inschrijving bij C.V. De Billekletsers.\n\n";
+    $message .= 'Inventarisatie: ' . $post->post_title . "\n";
+    $message .= 'Naam: ' . $name . "\n";
+    $message .= 'Aantal: ' . $quantity . "\n\n";
+    $message .= "Wil je dit nog wijzigen? Open onderstaande link, pas je gegevens aan en verstuur het formulier opnieuw.\n";
+    $message .= $edit_url . "\n";
+    wp_mail($email, $subject, $message);
 }
 
 function bkp_inventory_redirect_url($inventory_id, $notice = '', $public_token = '') {
@@ -243,12 +325,59 @@ function bkp_inventory_submit_handler() {
 
     $name = sanitize_text_field(wp_unslash($_POST['name'] ?? ''));
     $quantity = isset($_POST['quantity']) ? intval(wp_unslash($_POST['quantity'])) : -1;
-    $result = bkp_inventory_upsert_response($inventory_id, $name, $quantity, get_current_user_id());
+
+    $email = '';
+    if ($via_public_link) {
+        $email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
+        if (!is_email($email)) {
+            wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'email', $redirect_token));
+            exit;
+        }
+    }
+
+    $result = bkp_inventory_upsert_response($inventory_id, $name, $quantity, get_current_user_id(), '', $email);
+    if (!is_wp_error($result) && $via_public_link) {
+        $saved_row = bkp_inventory_existing_response_for_name($inventory_id, $name);
+        if ($saved_row) {
+            bkp_inventory_send_public_confirmation($post, $name, $quantity, $email, $saved_row->edit_token, $public_token);
+        }
+    }
     wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, is_wp_error($result) ? 'error' : 'saved', $redirect_token));
     exit;
 }
 add_action('admin_post_bkp_inventory_submit', 'bkp_inventory_submit_handler');
 add_action('admin_post_nopriv_bkp_inventory_submit', 'bkp_inventory_submit_handler');
+
+/**
+ * Beperkte, openbare lijst met komende activiteiten voor op de openbare
+ * inschrijfpagina. Alleen activiteiten die een beheerder al als openbaar
+ * heeft gemarkeerd (zelfde markering als voor de verenigingswebsite) worden
+ * getoond; interne notities en verantwoordelijken blijven hier altijd buiten.
+ */
+function bkp_inventory_public_upcoming_events($limit = 5) {
+    $today = wp_date('Y-m-d');
+    $posts = get_posts(array(
+        'post_type' => 'bkp_event',
+        'post_status' => 'publish',
+        'posts_per_page' => -1,
+        'meta_query' => array(
+            array('key' => '_bkp_public_web', 'value' => '1', 'compare' => '='),
+        ),
+    ));
+    $items = array();
+    foreach ($posts as $post) {
+        $date = trim((string) get_post_meta($post->ID, '_bkp_date', true));
+        if ($date === '' || $date < $today) continue;
+        $items[] = array(
+            'post' => $post,
+            'date' => $date,
+            'time' => trim((string) get_post_meta($post->ID, '_bkp_time', true)),
+            'location' => trim((string) get_post_meta($post->ID, '_bkp_location', true)),
+        );
+    }
+    usort($items, function($a, $b) { return strcmp($a['date'], $b['date']); });
+    return array_slice($items, 0, max(0, (int) $limit));
+}
 
 /**
  * Losse, openbare pagina met alleen de inventarisaties (open bovenaan), die
@@ -259,6 +388,9 @@ add_action('admin_post_nopriv_bkp_inventory_submit', 'bkp_inventory_submit_handl
 function bkp_inventory_public_request() {
     if (is_admin() || wp_doing_ajax()) return;
     $token = isset($_GET['bkp_inventory_token']) ? sanitize_text_field(wp_unslash($_GET['bkp_inventory_token'])) : '';
+    if ($token === '' && isset($_GET['i'])) {
+        $token = bkp_inventory_resolve_short_code(sanitize_text_field(wp_unslash($_GET['i'])));
+    }
     if ($token === '' || !bkp_inventory_public_token_valid($token)) return;
 
     nocache_headers();
@@ -275,6 +407,28 @@ function bkp_inventory_public_request() {
 <div><h1>Inventarisaties</h1><p>Schrijf je hieronder in met je naam en een aantal — een account of wachtwoord is niet nodig. De open inventarisaties staan bovenaan.</p></div>
 </header>
 <?php bkp_render_inventory_frontend($inventories, $token); ?>
+<?php $bkp_public_upcoming = bkp_inventory_public_upcoming_events(5); if ($bkp_public_upcoming): ?>
+<section class="bkp-card bkp-public-upcoming">
+<div class="bkp-section-heading-row"><div><span class="bkp-eyebrow bkp-eyebrow--red">Vooruitblik</span><h3>Komende activiteiten</h3></div></div>
+<div class="bkp-upcoming-list">
+<?php foreach ($bkp_public_upcoming as $bkp_public_item):
+    $bkp_public_event = $bkp_public_item['post'];
+    $bkp_public_details = array_filter(array($bkp_public_item['time'], $bkp_public_item['location']));
+?>
+<div class="bkp-upcoming-row"><time datetime="<?php echo esc_attr($bkp_public_item['date']); ?>"><?php echo esc_html(bkp_format_date($bkp_public_item['date'])); ?></time><strong><?php echo esc_html($bkp_public_event->post_title); ?></strong><?php if ($bkp_public_details): ?><span><?php echo esc_html(implode(' · ', $bkp_public_details)); ?></span><?php endif; ?></div>
+<?php endforeach; ?>
+</div>
+</section>
+<?php endif; ?>
+<section class="bkp-cta bkp-public-login-cta">
+<div><h3>Heb je al een persoonlijk account?</h3><p>Log in voor de volledige jaarplanning: taken, documenten, commissies en meer.</p></div>
+<div class="bkp-cta-actions">
+<a class="bkp-btn bkp-btn--light" href="<?php echo esc_url(wp_login_url(home_url('/'))); ?>">Inloggen</a>
+<?php if (function_exists('bkp_registration_is_open') && bkp_registration_is_open()): ?>
+<a class="bkp-btn" href="<?php echo esc_url(bkp_registration_url()); ?>">Registreren als lid</a>
+<?php endif; ?>
+</div>
+</section>
 </main></body></html><?php
     exit;
 }
@@ -378,12 +532,12 @@ function bkp_inventory_admin_results_page() {
     wp_nonce_field('bkp_inventory_results_' . $inventory_id);
     echo '<input type="hidden" name="bkp_inventory_admin_action" value="save_results"><input type="hidden" name="inventory_id" value="'.esc_attr($inventory_id).'">';
     echo '<section class="bkp-admin-panel"><h2>Reactie toevoegen</h2><div class="bkp-inventory-quick-add"><label>Naam<input type="text" name="new_name" placeholder="Voor- en achternaam"></label><label>Aantal<input type="number" min="0" max="100000" step="1" name="new_quantity" value="1"></label></div></section>';
-    echo '<div class="bkp-grid-scroll"><table class="widefat striped bkp-edit-grid"><thead><tr><th>Naam</th><th>Aantal</th><th>Ingediend</th><th>Bijgewerkt</th><th>Account</th><th>Verwijderen</th></tr></thead><tbody>';
+    echo '<div class="bkp-grid-scroll"><table class="widefat striped bkp-edit-grid"><thead><tr><th>Naam</th><th>Aantal</th><th>E-mail</th><th>Ingediend</th><th>Bijgewerkt</th><th>Account</th><th>Verwijderen</th></tr></thead><tbody>';
     foreach ($rows as $row) {
         $user = $row->user_id ? get_userdata((int) $row->user_id) : null;
-        echo '<tr><td><input type="text" name="rows['.esc_attr($row->id).'][name]" value="'.esc_attr($row->name).'" required></td><td><input type="number" min="0" max="100000" step="1" name="rows['.esc_attr($row->id).'][quantity]" value="'.esc_attr($row->quantity).'" required></td><td>'.esc_html(mysql2date('d-m-Y H:i', $row->created_at)).'</td><td>'.esc_html(mysql2date('d-m-Y H:i', $row->updated_at)).'</td><td>'.esc_html($user ? $user->display_name : 'Geen persoonlijk account').'</td><td><label><input type="checkbox" name="rows['.esc_attr($row->id).'][delete]" value="1"> verwijderen</label></td></tr>';
+        echo '<tr><td><input type="text" name="rows['.esc_attr($row->id).'][name]" value="'.esc_attr($row->name).'" required></td><td><input type="number" min="0" max="100000" step="1" name="rows['.esc_attr($row->id).'][quantity]" value="'.esc_attr($row->quantity).'" required></td><td>'.esc_html($row->email !== '' ? $row->email : '—').'</td><td>'.esc_html(mysql2date('d-m-Y H:i', $row->created_at)).'</td><td>'.esc_html(mysql2date('d-m-Y H:i', $row->updated_at)).'</td><td>'.esc_html($user ? $user->display_name : 'Geen persoonlijk account').'</td><td><label><input type="checkbox" name="rows['.esc_attr($row->id).'][delete]" value="1"> verwijderen</label></td></tr>';
     }
-    if (!$rows) echo '<tr><td colspan="6">Er zijn voor dit seizoen nog geen reacties.</td></tr>';
+    if (!$rows) echo '<tr><td colspan="7">Er zijn voor dit seizoen nog geen reacties.</td></tr>';
     echo '</tbody></table></div><div class="bkp-save-bar"><span>Wijzigingen worden pas toegepast na opslaan.</span><button type="submit" class="button button-primary">Resultaten opslaan</button></div></form></div>';
 }
 
@@ -435,13 +589,14 @@ function bkp_inventory_export_handler() {
         array('Totaal aantal', $stats['total']),
         array('Aantal namen', $stats['count']),
         array(),
-        array('Naam', 'Aantal', 'Ingediend', 'Bijgewerkt', 'Account'),
+        array('Naam', 'Aantal', 'E-mail', 'Ingediend', 'Bijgewerkt', 'Account'),
     );
     foreach ($responses as $response) {
         $user = $response->user_id ? get_userdata((int) $response->user_id) : null;
         $rows[] = array(
             $response->name,
             (int) $response->quantity,
+            (string) $response->email,
             mysql2date('d-m-Y H:i', $response->created_at),
             mysql2date('d-m-Y H:i', $response->updated_at),
             $user ? $user->display_name : 'Geen persoonlijk account',
@@ -504,10 +659,15 @@ function bkp_inventory_frontend_response_list($inventory_id) {
 function bkp_inventory_front_notice($inventory_id) {
     if (absint($_GET['inventory_id'] ?? 0) !== absint($inventory_id)) return;
     $notice = sanitize_key(wp_unslash($_GET['bkp_inventory_notice'] ?? ''));
+    $notice_token = isset($_GET['bkp_inventory_token']) ? sanitize_text_field(wp_unslash($_GET['bkp_inventory_token'])) : '';
+    $via_public_link = $notice_token !== '' && bkp_inventory_public_token_valid($notice_token);
     $messages = array(
-        'saved' => array('success', 'Bedankt. Je antwoord is opgeslagen. Dezelfde naam opnieuw insturen past het aantal aan.'),
+        'saved' => array('success', $via_public_link
+            ? 'Bedankt. Je antwoord is opgeslagen. Je ontvangt een bevestiging per e-mail met een link om het later te wijzigen.'
+            : 'Bedankt. Je antwoord is opgeslagen. Dezelfde naam opnieuw insturen past het aantal aan.'),
         'closed' => array('error', 'Deze inventarisatie is gesloten.'),
         'rate' => array('error', 'Er zijn te veel antwoorden kort na elkaar verstuurd. Probeer het over enkele minuten opnieuw.'),
+        'email' => array('error', 'Vul een geldig e-mailadres in.'),
         'error' => array('error', 'Het antwoord kon niet worden opgeslagen. Controleer de naam en het aantal.'),
     );
     if (empty($messages[$notice])) return;
@@ -531,7 +691,28 @@ function bkp_render_inventory_frontend($inventories, $public_token = '') {
         echo '<div class="bkp-empty">Er zijn nog geen inventarisaties aangemaakt.</div>';
         return;
     }
-    echo '<div class="bkp-inventory-grid">';
+
+    // Een link "naar dit item" toont alleen die ene inventarisatie, met een
+    // link terug naar het overzicht van alle inventarisaties.
+    $focused_only = false;
+    if ($public_token !== '') {
+        $focus_id = absint($_GET['bkp_inventory_focus'] ?? 0);
+        if ($focus_id) {
+            $focused = array_values(array_filter($inventories, function($inv) use ($focus_id) {
+                return (int) $inv->ID === $focus_id;
+            }));
+            if ($focused) {
+                $inventories = $focused;
+                $focused_only = true;
+                $all_url = bkp_inventory_public_url();
+                if ($all_url !== '') {
+                    echo '<p class="bkp-inventory-focus-hint"><a href="'.esc_url($all_url).'">&larr; Bekijk alle inventarisaties</a></p>';
+                }
+            }
+        }
+    }
+
+    echo '<div class="bkp-inventory-grid'.($focused_only ? ' bkp-inventory-grid--focused' : '').'">';
     foreach ($inventories as $inventory) {
         $due = (string) get_post_meta($inventory->ID, '_bkp_due_date', true);
         $period = trim((string) get_post_meta($inventory->ID, '_bkp_period', true));
@@ -541,10 +722,33 @@ function bkp_render_inventory_frontend($inventories, $public_token = '') {
         $user = wp_get_current_user();
         $default_name = is_user_logged_in() ? $user->display_name : '';
         $existing = $default_name !== '' ? bkp_inventory_existing_response_for_name($inventory->ID, $default_name) : null;
+        $default_email = (is_user_logged_in() && $user->user_email) ? $user->user_email : '';
+        $editing_response = false;
+        if ($public_token !== '') {
+            $edit_inventory_id = absint($_GET['bkp_inventory_edit'] ?? 0);
+            $edit_token_param = isset($_GET['bkp_inventory_edit_token']) ? sanitize_text_field(wp_unslash($_GET['bkp_inventory_edit_token'])) : '';
+            if ($edit_inventory_id === (int) $inventory->ID && $edit_token_param !== '') {
+                $edit_row = bkp_inventory_response_by_edit_token($inventory->ID, $edit_token_param);
+                if ($edit_row) {
+                    $existing = $edit_row;
+                    $default_name = $edit_row->name;
+                    $default_email = $edit_row->email;
+                    $editing_response = true;
+                }
+            }
+        }
         $project_name = bkp_project_name(bkp_get_project_id($inventory->ID), 'Niet gekoppeld');
         echo '<article class="bkp-card bkp-inventory-card" id="inventory-'.esc_attr($inventory->ID).'">';
         echo '<div class="bkp-inventory-card-head"><div><span class="bkp-eyebrow bkp-eyebrow--red">'.esc_html($project_name).'</span><h3>'.esc_html($inventory->post_title).'</h3></div><span class="bkp-badge '.($open?'bkp-badge--yes':'bkp-badge--open').'">'.esc_html(bkp_inventory_status_label($inventory)).'</span></div>';
-        if ($show_manage) echo '<div class="bkp-inventory-manage"><a class="bkp-btn bkp-btn--light bkp-inventory-export" href="'.esc_url(bkp_inventory_export_url($inventory->ID)).'">Exporteren naar Excel</a></div>';
+        if ($show_manage) {
+            echo '<div class="bkp-inventory-manage">';
+            if ($public_url !== '') {
+                $item_share_url = add_query_arg('bkp_inventory_focus', $inventory->ID, $public_url);
+                echo '<span class="bkp-inventory-item-share" data-bkp-copy-wrap><input class="bkp-copy-input bkp-inventory-item-share-input" type="text" readonly tabindex="-1" aria-label="Deelbare link voor '.esc_attr($inventory->post_title).'" value="'.esc_attr($item_share_url).'" data-bkp-copy-source><button type="button" class="bkp-btn bkp-btn--light" data-bkp-copy-link>Link naar dit item</button></span>';
+            }
+            echo '<a class="bkp-btn bkp-btn--light bkp-inventory-export" href="'.esc_url(bkp_inventory_export_url($inventory->ID)).'">Exporteren naar Excel</a>';
+            echo '</div>';
+        }
         echo '<dl class="bkp-inventory-meta">';
         if ($period !== '') echo '<div><dt>Periode</dt><dd>'.esc_html($period).'</dd></div>';
         echo '<div><dt>Sluitdatum</dt><dd>'.esc_html($due !== '' ? bkp_format_date($due) : 'Niet ingevuld').'</dd></div>';
@@ -557,7 +761,12 @@ function bkp_render_inventory_frontend($inventories, $public_token = '') {
             echo '<input type="hidden" name="action" value="bkp_inventory_submit"><input type="hidden" name="inventory_id" value="'.esc_attr($inventory->ID).'">';
             wp_nonce_field('bkp_inventory_submit_' . $inventory->ID, 'bkp_inventory_nonce');
             if ($public_token !== '') echo '<input type="hidden" name="bkp_inventory_token" value="'.esc_attr($public_token).'">';
+            if ($editing_response) echo '<p class="bkp-inventory-edit-hint">Je past hiermee je eerdere inschrijving aan.</p>';
             echo '<div class="bkp-inventory-fields"><label><span>Naam</span><input class="bkp-field" type="text" name="name" maxlength="120" value="'.esc_attr($default_name).'" required autocomplete="name"></label><label><span>Aantal</span><input class="bkp-field" type="number" name="quantity" min="0" max="100000" step="1" value="'.esc_attr($existing ? $existing->quantity : 1).'" required inputmode="numeric"></label></div>';
+            if ($public_token !== '') {
+                echo '<label class="bkp-inventory-email-field"><span>E-mailadres</span><input class="bkp-field" type="email" name="email" maxlength="190" value="'.esc_attr($default_email).'" required autocomplete="email"></label>';
+                echo '<small class="bkp-inventory-email-hint">Je ontvangt een bevestiging per e-mail met een link om je inschrijving later nog te wijzigen.</small>';
+            }
             echo '<label class="bkp-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>';
             echo '<div class="bkp-inventory-submit"><button class="bkp-btn" type="submit">Antwoord opslaan</button><small>Gebruik dezelfde naam opnieuw om het aantal aan te passen.</small></div></form>';
         } else {
