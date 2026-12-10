@@ -410,6 +410,29 @@ function bkp_inventory_public_request() {
 <div class="bkp-public-main">
 <?php bkp_render_inventory_frontend($inventories, $token); ?>
 </div>
+<div class="bkp-public-side">
+<?php
+$bkp_public_url = function_exists('bkp_inventory_public_url') ? bkp_inventory_public_url() : '';
+$bkp_public_focus_id = isset($_GET['bkp_inventory_focus']) ? absint($_GET['bkp_inventory_focus']) : 0;
+$bkp_public_open_others = array();
+foreach ($inventories as $bkp_public_inv_item) {
+    if ($bkp_public_inv_item->ID === $bkp_public_focus_id) continue;
+    if (!bkp_inventory_is_open($bkp_public_inv_item)) continue;
+    $bkp_public_open_others[] = $bkp_public_inv_item;
+}
+?>
+<?php if ($bkp_public_focus_id && $bkp_public_open_others && $bkp_public_url !== ''): ?>
+<aside class="bkp-card bkp-public-upcoming">
+<div class="bkp-section-heading-row"><div><span class="bkp-eyebrow bkp-eyebrow--red">Inschrijven</span><h3>Open inventarisaties</h3></div></div>
+<div class="bkp-upcoming-list">
+<?php foreach (array_slice($bkp_public_open_others, 0, 6) as $bkp_public_open_item):
+    $bkp_public_open_due = trim((string) get_post_meta($bkp_public_open_item->ID, '_bkp_due_date', true));
+?>
+<a class="bkp-upcoming-row bkp-upcoming-row--simple" href="<?php echo esc_url(add_query_arg('bkp_inventory_focus', $bkp_public_open_item->ID, $bkp_public_url)); ?>"><strong><?php echo esc_html($bkp_public_open_item->post_title); ?></strong><?php if ($bkp_public_open_due !== ''): ?><span><?php echo esc_html('Tot '.bkp_format_date($bkp_public_open_due)); ?></span><?php endif; ?></a>
+<?php endforeach; ?>
+</div>
+</aside>
+<?php endif; ?>
 <?php $bkp_public_upcoming = bkp_inventory_public_upcoming_events(5); if ($bkp_public_upcoming): ?>
 <aside class="bkp-card bkp-public-upcoming">
 <div class="bkp-section-heading-row"><div><span class="bkp-eyebrow bkp-eyebrow--red">Vooruitblik</span><h3>Komende activiteiten</h3></div></div>
@@ -423,6 +446,7 @@ function bkp_inventory_public_request() {
 </div>
 </aside>
 <?php endif; ?>
+</div>
 </div>
 <section class="bkp-cta bkp-public-login-cta">
 <div><h3>Heb je al een persoonlijk account?</h3><p>Log in voor de volledige jaarplanning: taken, documenten, commissies en meer.</p></div>

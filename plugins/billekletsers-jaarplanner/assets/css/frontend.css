@@ -58,7 +58,7 @@
 .bkp-inventory-item-share{display:inline-flex}
 .bkp-inventory-item-share-input{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .bkp-inventory-focus-hint{margin:0 0 14px;font-weight:750}.bkp-inventory-focus-hint a{color:var(--bkp-red,#d20f2f);text-decoration:none}.bkp-inventory-focus-hint a:hover{text-decoration:underline}
-.bkp-inventory-grid--focused{max-width:760px}
+.bkp-inventory-grid--focused{max-width:760px;grid-template-columns:1fr}
 @media(max-width:520px){.bkp-inventory-share-controls{flex-direction:column}.bkp-inventory-manage{justify-content:flex-start}}
 
 /* Losse openbare pagina (alleen inventarisaties, geen wachtwoord nodig) */
@@ -71,12 +71,14 @@
 @media(max-width:520px){.bkp-public-inventory-head{flex-direction:column;align-items:flex-start;gap:12px}}
 .bkp-public-layout{display:grid;grid-template-columns:1fr;gap:24px;align-items:start}
 .bkp-public-main{min-width:0}
+.bkp-public-side{display:grid;gap:24px;min-width:0}
 .bkp-public-upcoming{margin:0}
 @media(min-width:901px){.bkp-public-layout{grid-template-columns:1.6fr 1fr}}
 .bkp-upcoming-list .bkp-upcoming-row{display:grid;grid-template-columns:155px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--bkp-line);color:var(--bkp-ink)}
 .bkp-upcoming-list .bkp-upcoming-row:first-child{border-top:0}
+.bkp-upcoming-list .bkp-upcoming-row--simple{grid-template-columns:1fr auto;text-decoration:none}
 .bkp-public-login-cta{margin-top:18px}
-@media(max-width:1050px){.bkp-upcoming-list .bkp-upcoming-row{grid-template-columns:145px 1fr}.bkp-upcoming-list .bkp-upcoming-row span{grid-column:2}}
+@media(max-width:1050px){.bkp-upcoming-list .bkp-upcoming-row{grid-template-columns:145px 1fr}.bkp-upcoming-list .bkp-upcoming-row span{grid-column:2}.bkp-upcoming-list .bkp-upcoming-row--simple{grid-template-columns:1fr auto}.bkp-upcoming-list .bkp-upcoming-row--simple span{grid-column:auto}}
 @media(max-width:520px){.bkp-upcoming-list .bkp-upcoming-row{grid-template-columns:1fr;gap:3px}.bkp-upcoming-list .bkp-upcoming-row span{grid-column:1}}
 
 /* Projecten als centrale kapstok. */

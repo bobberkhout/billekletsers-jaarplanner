@@ -1,3 +1,10 @@
+# Billekletsers Jaarplanner 1.8.2
+
+Verbeteringen aan de losse inventarisatiepagina (de publieke inschrijflink), naar aanleiding van de weergave bij één opengeklikte inventarisatie ("Link naar dit item"):
+
+- de kaart van de geopende inventarisatie vult nu de volledige breedte van de linkerkolom; eerder bleef er een grote lege ruimte staan tussen die kaart en "Komende activiteiten" rechts, doordat de kaart nog in een rooster met twee kolommen stond terwijl er maar één item te zien was;
+- in die weergave staat nu ook een blokje "Open inventarisaties" boven "Komende activiteiten", met links naar de andere nog open inventarisaties.
+
 # Billekletsers Jaarplanner 1.8.1
 
 Bugfix: de losse inventarisatiepagina (de publieke inschrijflink) laadde `assets/css/frontend.css` zonder versienummer in de URL, buiten het normale WordPress-enqueue-systeem om. Daardoor kon een browser (of serverside caching) na een update de oude opmaak blijven tonen voor die ene pagina — bijvoorbeeld "Komende activiteiten" dat onder de inventarisatie bleef staan in plaats van ernaast, ook na bijwerken. De stylesheet-link krijgt nu `?ver=` met het plugin-versienummer mee, zoals de rest van de app al deed.
