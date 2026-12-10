@@ -1,3 +1,7 @@
+# Billekletsers Jaarplanner 1.8.1
+
+Bugfix: de losse inventarisatiepagina (de publieke inschrijflink) laadde `assets/css/frontend.css` zonder versienummer in de URL, buiten het normale WordPress-enqueue-systeem om. Daardoor kon een browser (of serverside caching) na een update de oude opmaak blijven tonen voor die ene pagina — bijvoorbeeld "Komende activiteiten" dat onder de inventarisatie bleef staan in plaats van ernaast, ook na bijwerken. De stylesheet-link krijgt nu `?ver=` met het plugin-versienummer mee, zoals de rest van de app al deed.
+
 # Billekletsers Jaarplanner 1.8.0
 
 Deze versie maakt het beginscherm van de jaarplanner-app eenvoudiger voor leden zonder beheerrechten en verbergt de module **Projecten**, die niet meer werd gebruikt.

@@ -400,7 +400,7 @@ function bkp_inventory_public_request() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Inventarisaties · C.V. De Billekletsers</title>
 <link rel="stylesheet" href="<?php echo esc_url(get_stylesheet_uri()); ?>">
-<link rel="stylesheet" href="<?php echo esc_url(BKP_CORE_URI . 'assets/css/frontend.css'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url(add_query_arg('ver', defined('BKP_CORE_VERSION') ? BKP_CORE_VERSION : '', BKP_CORE_URI . 'assets/css/frontend.css')); ?>">
 </head><body class="bkp-public-inventory-body"><main class="bkp-public-inventory">
 <header class="bkp-public-inventory-head">
 <img src="<?php echo esc_url(BKP_CORE_URI . 'assets/images/logo-cropped.jpg'); ?>" alt="C.V. De Billekletsers">
