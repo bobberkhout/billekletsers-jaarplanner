@@ -171,7 +171,7 @@ body.bkp-mobile-menu-open{overflow:hidden!important}
 @media(max-width:620px){.bkp-responsibility-filters{grid-template-columns:1fr}.bkp-responsibility-filter-search{grid-column:auto}.bkp-responsibility-filter-summary{align-items:flex-start;flex-direction:column}.bkp-responsibility-filter-summary .bkp-filter-reset{margin-left:0}}
 
 /* Overzicht bij het algemene wachtwoord gericht op jaarplanning, documenten en de vereniging - versie 1.5.7. */
-.bkp-overview-grid--guest{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bkp-overview-grid--guest,.bkp-overview-grid--compact{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bkp-guest-card{display:flex!important;gap:14px;align-items:flex-start;text-align:left;text-decoration:none;color:var(--bkp-ink,#242424);transition:.18s transform,.18s border-color}
 .bkp-guest-card:hover{transform:translateY(-2px);border-color:#e5a9ad}
 .bkp-guest-icon{width:44px;height:44px;flex:0 0 auto;border-radius:12px;background:var(--bkp-red-soft,#fff0f1);color:var(--bkp-red-dark,#b6040e);display:flex;align-items:center;justify-content:center}

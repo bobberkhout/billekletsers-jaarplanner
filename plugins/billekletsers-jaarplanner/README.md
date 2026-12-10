@@ -1,3 +1,14 @@
+# Billekletsers Jaarplanner 1.8.0
+
+Deze versie maakt het beginscherm van de jaarplanner-app eenvoudiger voor leden zonder beheerrechten en verbergt de module **Projecten**, die niet meer werd gebruikt.
+
+- de navigatietab "Projecten" en het volledige projectenoverzicht ("Centrale kapstok") zijn verwijderd uit het ledenmenu;
+- de hero-tegel en overzichtskaart voor "projecten" zijn verwijderd; de kaart "Projectstatus" in het overzicht is vervangen door "Bestuur & contact";
+- projectnaam-badges/kolommen zijn verwijderd bij: Vooruitblik, Jaarplanning (agenda), Projectplanning, To-do, Acties & besluiten, Documenten en Inventarisaties;
+- het projectfilter bij "Mijn verantwoordelijkheden" en de groepering per project zijn verwijderd; verantwoordelijkheden worden nu per termijn getoond zonder sub-groepering;
+- dit is uitsluitend een wijziging aan het frontend-ledenscherm: de onderliggende projectgegevens, het beheerscherm voor projecten en de koppeling met andere onderdelen blijven volledig intact en kunnen zo nodig teruggezet worden;
+- daarnaast toont het bewerkscherm van een geopende inventarisatie nu automatisch een kant-en-klaar e-mailconcept (onderwerp + bericht met inschrijflink) om te kopiëren en zelf te versturen, bijvoorbeeld via MailerLite.
+
 # Billekletsers Jaarplanner 1.5.4
 
 Deze versie breidt **Nieuw seizoen klaarzetten** uit met een veilige status-reset voor alle onderdelen die als afgerond zijn gemarkeerd. De reset gebeurt uitsluitend tijdens een bevestigde seizoenswissel en staat in het controlescherm standaard aangevinkt.
@@ -166,6 +177,10 @@ Deze update wijzigt uitsluitend frontend-CSS en JavaScript. Er wordt geen planni
 
 De frontend bevat nu veilige WordPress-hooks voor persoonlijke navigatie-items, extra blokken op het overzicht en extra panelen. Hierdoor kan de losse Billeplein-plugin integreren zonder planningdata te wijzigen of de sociale functionaliteit in de Jaarplanner zelf op te nemen. Zonder uitbreidingsplugin verandert de zichtbare Jaarplanner niet.
 
+
+## Versie 1.7.1 – e-mailconcept bij een open inventarisatie
+
+- Op de bewerkpagina van een inventarisatie staat, zodra "Open voor reacties" is aangevinkt, nu automatisch een kant-en-klaar **e-mailconcept** (onderwerp + bericht) met de inschrijflink naar die ene inventarisatie. Kopieer het met één knop en verstuur het zelf, bijvoorbeeld via MailerLite. Er wordt niets automatisch verstuurd.
 
 ## Versie 1.7.0 – zelf controleren op updates vanaf GitHub
 

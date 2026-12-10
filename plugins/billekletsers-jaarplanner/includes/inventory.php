@@ -741,9 +741,8 @@ function bkp_render_inventory_frontend($inventories, $public_token = '') {
                 }
             }
         }
-        $project_name = bkp_project_name(bkp_get_project_id($inventory->ID), 'Niet gekoppeld');
         echo '<article class="bkp-card bkp-inventory-card" id="inventory-'.esc_attr($inventory->ID).'">';
-        echo '<div class="bkp-inventory-card-head"><div><span class="bkp-eyebrow bkp-eyebrow--red">'.esc_html($project_name).'</span><h3>'.esc_html($inventory->post_title).'</h3></div><span class="bkp-badge '.($open?'bkp-badge--yes':'bkp-badge--open').'">'.esc_html(bkp_inventory_status_label($inventory)).'</span></div>';
+        echo '<div class="bkp-inventory-card-head"><div><h3>'.esc_html($inventory->post_title).'</h3></div><span class="bkp-badge '.($open?'bkp-badge--yes':'bkp-badge--open').'">'.esc_html(bkp_inventory_status_label($inventory)).'</span></div>';
         if ($show_manage) {
             echo '<div class="bkp-inventory-manage">';
             if ($public_url !== '') {
