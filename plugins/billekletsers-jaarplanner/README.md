@@ -1,3 +1,7 @@
+# Billekletsers Jaarplanner 1.8.4
+
+Bugfix: de "wijzigen"-link in de bevestigingsmail miste de verwijzing naar dat ene item, waardoor je bij het klikken alsnog alle inventarisaties te zien kreeg in plaats van alleen die ene om te wijzigen. De link bevat nu ook het item, net als de "Link naar dit item"-knop en de redirect na het opslaan.
+
 # Billekletsers Jaarplanner 1.8.3
 
 Bugfix: na het opslaan van een antwoord op de "1 item"-weergave (via "Link naar dit item") viel je terug op de pagina met alle inventarisaties, in plaats van op dezelfde ene inventarisatie te blijven staan met de bevestigingsmelding. De gekozen inventarisatie wordt nu meegestuurd bij het opslaan, zodat je na het insturen gewoon de melding "Je antwoord is opgeslagen. Je ontvangt een bevestiging per e-mail..." op datzelfde item ziet.

@@ -270,6 +270,7 @@ function bkp_inventory_send_public_confirmation($post, $name, $quantity, $email,
         array(
             'bkp_inventory_edit' => absint($post->ID),
             'bkp_inventory_edit_token' => $edit_token,
+            'bkp_inventory_focus' => absint($post->ID),
         ),
         $base_url
     ) . '#inventory-' . absint($post->ID);
