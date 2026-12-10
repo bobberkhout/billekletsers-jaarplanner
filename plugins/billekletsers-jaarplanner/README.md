@@ -167,6 +167,13 @@ Deze update wijzigt uitsluitend frontend-CSS en JavaScript. Er wordt geen planni
 De frontend bevat nu veilige WordPress-hooks voor persoonlijke navigatie-items, extra blokken op het overzicht en extra panelen. Hierdoor kan de losse Billeplein-plugin integreren zonder planningdata te wijzigen of de sociale functionaliteit in de Jaarplanner zelf op te nemen. Zonder uitbreidingsplugin verandert de zichtbare Jaarplanner niet.
 
 
+## Versie 1.7.0 – zelf controleren op updates vanaf GitHub
+
+- De plugin kijkt voortaan zelf naar de publieke releases op GitHub (`bobberkhout/billekletsers-jaarplanner`). Staat er een nieuwere versie, dan verschijnt dat gewoon als "Update beschikbaar" bij **Plugins** en **Updates** in wp-admin, precies zoals bij elke andere plugin.
+- Er wordt **nooit automatisch** iets geïnstalleerd: de update gebeurt pas zodra er bewust op "Nu bijwerken" wordt geklikt.
+- Bij **Jaarplanner → Instellingen** staat een nieuw blokje "Updates" met de huidige versie en een knop "Nu controleren op updates" om direct te verversen, in plaats van te wachten op de automatische controle van WordPress zelf.
+- Omdat de GitHub-repository de hele wp-content-map bevat, kijkt deze controle specifiek naar het bijgevoegde releasebestand waarvan de naam "billekletsers-jaarplanner" bevat; andere inhoud van de repository wordt genegeerd.
+
 ## Versie 1.6.5 – komende activiteiten als zijbalk
 
 - "Komende activiteiten" staat op een pc/breed scherm nu rechts naast de inventarisaties, als een zijbalk. Op mobiel staat dit blok, net als eerder, gewoon onder de inventarisaties.

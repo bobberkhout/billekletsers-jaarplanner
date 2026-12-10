@@ -775,5 +775,12 @@ function bkp_admin_settings_page() {
     } else {
         echo '<form method="post">'; wp_nonce_field('bkp_regenerate_inventory_share_link'); echo '<input type="hidden" name="bkp_admin_action" value="regenerate_inventory_share_link">'; submit_button('Openbare inschrijflink aanmaken','primary','submit',false); echo '</form>';
     }
-    echo '</section></div>';
+    echo '</section>';
+
+    if (function_exists('bkp_updater_force_check_url')) {
+        echo '<section class="bkp-admin-panel"><h2>Updates</h2><p class="description">Geïnstalleerde versie: <strong>'.esc_html(defined('BKP_CORE_VERSION') ? BKP_CORE_VERSION : '').'</strong>. WordPress controleert vanzelf af en toe of er een nieuwere versie op GitHub staat; met onderstaande knop gebeurt dat direct. Een update wordt nooit automatisch geïnstalleerd, dat gebeurt pas als je zelf bij Plugins of Updates op "Nu bijwerken" klikt.</p>';
+        echo '<p><a class="button" href="'.esc_url(bkp_updater_force_check_url()).'">Nu controleren op updates</a></p>';
+        echo '</section>';
+    }
+    echo '</div>';
 }
