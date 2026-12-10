@@ -406,9 +406,12 @@ function bkp_inventory_public_request() {
 <img src="<?php echo esc_url(BKP_CORE_URI . 'assets/images/logo-cropped.jpg'); ?>" alt="C.V. De Billekletsers">
 <div><h1>Inventarisaties</h1><p>Schrijf je hieronder in met je naam en een aantal — een account of wachtwoord is niet nodig. De open inventarisaties staan bovenaan.</p></div>
 </header>
+<div class="bkp-public-layout">
+<div class="bkp-public-main">
 <?php bkp_render_inventory_frontend($inventories, $token); ?>
+</div>
 <?php $bkp_public_upcoming = bkp_inventory_public_upcoming_events(5); if ($bkp_public_upcoming): ?>
-<section class="bkp-card bkp-public-upcoming">
+<aside class="bkp-card bkp-public-upcoming">
 <div class="bkp-section-heading-row"><div><span class="bkp-eyebrow bkp-eyebrow--red">Vooruitblik</span><h3>Komende activiteiten</h3></div></div>
 <div class="bkp-upcoming-list">
 <?php foreach ($bkp_public_upcoming as $bkp_public_item):
@@ -418,8 +421,9 @@ function bkp_inventory_public_request() {
 <div class="bkp-upcoming-row"><time datetime="<?php echo esc_attr($bkp_public_item['date']); ?>"><?php echo esc_html(bkp_format_date($bkp_public_item['date'])); ?></time><strong><?php echo esc_html($bkp_public_event->post_title); ?></strong><?php if ($bkp_public_details): ?><span><?php echo esc_html(implode(' · ', $bkp_public_details)); ?></span><?php endif; ?></div>
 <?php endforeach; ?>
 </div>
-</section>
+</aside>
 <?php endif; ?>
+</div>
 <section class="bkp-cta bkp-public-login-cta">
 <div><h3>Heb je al een persoonlijk account?</h3><p>Log in voor de volledige jaarplanning: taken, documenten, commissies en meer.</p></div>
 <div class="bkp-cta-actions">

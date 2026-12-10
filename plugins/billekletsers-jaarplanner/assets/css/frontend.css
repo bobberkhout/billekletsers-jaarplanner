@@ -69,7 +69,10 @@
 .bkp-public-inventory-head h1{margin:0 0 4px;font-size:1.7rem}
 .bkp-public-inventory-head p{margin:0;color:var(--bkp-muted)}
 @media(max-width:520px){.bkp-public-inventory-head{flex-direction:column;align-items:flex-start;gap:12px}}
-.bkp-public-upcoming{margin-top:28px}
+.bkp-public-layout{display:grid;grid-template-columns:1fr;gap:24px;align-items:start}
+.bkp-public-main{min-width:0}
+.bkp-public-upcoming{margin:0}
+@media(min-width:901px){.bkp-public-layout{grid-template-columns:1.6fr 1fr}}
 .bkp-upcoming-list .bkp-upcoming-row{display:grid;grid-template-columns:155px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--bkp-line);color:var(--bkp-ink)}
 .bkp-upcoming-list .bkp-upcoming-row:first-child{border-top:0}
 .bkp-public-login-cta{margin-top:18px}

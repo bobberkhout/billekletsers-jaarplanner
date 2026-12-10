@@ -167,6 +167,10 @@ Deze update wijzigt uitsluitend frontend-CSS en JavaScript. Er wordt geen planni
 De frontend bevat nu veilige WordPress-hooks voor persoonlijke navigatie-items, extra blokken op het overzicht en extra panelen. Hierdoor kan de losse Billeplein-plugin integreren zonder planningdata te wijzigen of de sociale functionaliteit in de Jaarplanner zelf op te nemen. Zonder uitbreidingsplugin verandert de zichtbare Jaarplanner niet.
 
 
+## Versie 1.6.5 – komende activiteiten als zijbalk
+
+- "Komende activiteiten" staat op een pc/breed scherm nu rechts naast de inventarisaties, als een zijbalk. Op mobiel staat dit blok, net als eerder, gewoon onder de inventarisaties.
+
 ## Versie 1.6.4 – meer pagina-gevoel op de openbare inschrijfpagina
 
 - Het inschrijfformulier (vooral bij "Link naar dit item") is **breder** geworden, zodat het minder als een los formuliertje aanvoelt.
