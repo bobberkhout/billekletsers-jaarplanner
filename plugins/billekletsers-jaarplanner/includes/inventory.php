@@ -284,10 +284,11 @@ function bkp_inventory_send_public_confirmation($post, $name, $quantity, $email,
     wp_mail($email, $subject, $message);
 }
 
-function bkp_inventory_redirect_url($inventory_id, $notice = '', $public_token = '') {
+function bkp_inventory_redirect_url($inventory_id, $notice = '', $public_token = '', $focus_id = 0) {
     $args = array('inventory_id' => absint($inventory_id));
     if ($notice !== '') $args['bkp_inventory_notice'] = $notice;
     if ($public_token !== '') $args['bkp_inventory_token'] = $public_token;
+    if ($focus_id) $args['bkp_inventory_focus'] = absint($focus_id);
     return add_query_arg($args, home_url('/')) . '#inventory-' . absint($inventory_id);
 }
 
@@ -296,29 +297,32 @@ function bkp_inventory_submit_handler() {
     $public_token = isset($_POST['bkp_inventory_token']) ? sanitize_text_field(wp_unslash($_POST['bkp_inventory_token'])) : '';
     $via_public_link = $public_token !== '' && bkp_inventory_public_token_valid($public_token);
     $redirect_token = $via_public_link ? $public_token : '';
+    // Zodat je na het opslaan op dezelfde "1 item"-weergave blijft staan, in
+    // plaats van terug te vallen op de pagina met alle inventarisaties.
+    $focus_id = isset($_POST['bkp_inventory_focus']) ? absint($_POST['bkp_inventory_focus']) : 0;
 
     if (!bkp_has_access() && !$via_public_link) {
         wp_safe_redirect(home_url('/'));
         exit;
     }
     if (!$inventory_id || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['bkp_inventory_nonce'] ?? '')), 'bkp_inventory_submit_' . $inventory_id)) {
-        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'error', $redirect_token));
+        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'error', $redirect_token, $focus_id));
         exit;
     }
     if (!empty($_POST['website'])) {
-        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'saved', $redirect_token));
+        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'saved', $redirect_token, $focus_id));
         exit;
     }
     $post = get_post($inventory_id);
     if (!$post || !bkp_inventory_is_open($post)) {
-        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'closed', $redirect_token));
+        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'closed', $redirect_token, $focus_id));
         exit;
     }
 
     $rate_key = 'bkp_inventory_rate_' . substr(hash('sha256', bkp_client_key() . '|' . $inventory_id), 0, 32);
     $attempts = (int) get_transient($rate_key);
     if ($attempts >= 12) {
-        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'rate', $redirect_token));
+        wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'rate', $redirect_token, $focus_id));
         exit;
     }
     set_transient($rate_key, $attempts + 1, 5 * MINUTE_IN_SECONDS);
@@ -330,7 +334,7 @@ function bkp_inventory_submit_handler() {
     if ($via_public_link) {
         $email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
         if (!is_email($email)) {
-            wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'email', $redirect_token));
+            wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, 'email', $redirect_token, $focus_id));
             exit;
         }
     }
@@ -342,7 +346,7 @@ function bkp_inventory_submit_handler() {
             bkp_inventory_send_public_confirmation($post, $name, $quantity, $email, $saved_row->edit_token, $public_token);
         }
     }
-    wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, is_wp_error($result) ? 'error' : 'saved', $redirect_token));
+    wp_safe_redirect(bkp_inventory_redirect_url($inventory_id, is_wp_error($result) ? 'error' : 'saved', $redirect_token, $focus_id));
     exit;
 }
 add_action('admin_post_bkp_inventory_submit', 'bkp_inventory_submit_handler');
@@ -788,6 +792,7 @@ function bkp_render_inventory_frontend($inventories, $public_token = '') {
             echo '<input type="hidden" name="action" value="bkp_inventory_submit"><input type="hidden" name="inventory_id" value="'.esc_attr($inventory->ID).'">';
             wp_nonce_field('bkp_inventory_submit_' . $inventory->ID, 'bkp_inventory_nonce');
             if ($public_token !== '') echo '<input type="hidden" name="bkp_inventory_token" value="'.esc_attr($public_token).'">';
+            if ($focused_only) echo '<input type="hidden" name="bkp_inventory_focus" value="'.esc_attr($inventory->ID).'">';
             if ($editing_response) echo '<p class="bkp-inventory-edit-hint">Je past hiermee je eerdere inschrijving aan.</p>';
             echo '<div class="bkp-inventory-fields"><label><span>Naam</span><input class="bkp-field" type="text" name="name" maxlength="120" value="'.esc_attr($default_name).'" required autocomplete="name"></label><label><span>Aantal</span><input class="bkp-field" type="number" name="quantity" min="0" max="100000" step="1" value="'.esc_attr($existing ? $existing->quantity : 1).'" required inputmode="numeric"></label></div>';
             if ($public_token !== '') {
