@@ -1,3 +1,10 @@
+# Billekletsers Jaarplanner 1.8.5
+
+Twee nieuwe mogelijkheden bij inventarisaties:
+
+- **Leeg gooien**: op de resultatenpagina van een inventarisatie (Resultaten bekijken) staat nu de knop "Inventarisatie leeg gooien (dit seizoen)". Daarmee verwijder je in één keer alle naam/aantal-reacties van het huidige seizoen, zodat iedereen opnieuw kan inschrijven. Er wordt om bevestiging gevraagd, eerdere seizoenen blijven bewaard, en eventuele "wijzigen"-links uit eerder verstuurde bevestigingsmails werken daarna niet meer (de reacties waar ze naar verwezen bestaan niet meer).
+- **Koppelen aan een agenda-item**: bij een inventarisatie kun je nu, net als bij een project, een agenda-item uit de jaarplanning kiezen om aan te koppelen. Staat dat agenda-item ook op de openbare website (het bestaande vinkje "Openbare website" bij het agenda-item) én staat de inventarisatie open voor reacties, dan geeft het bestaande openbare REST-endpoint (`billekletsers/v1/activiteiten`) er automatisch een `signup_url` bij mee. De openbare website (cvdebillekletsers.nl) kan die gebruiken om bij die activiteit een inschrijflink te tonen, zodat ook niet-leden zich daar kunnen inschrijven. Zonder koppeling, zonder openbare activiteit of wanneer de inventarisatie gesloten is, blijft dat veld gewoon leeg.
+
 # Billekletsers Jaarplanner 1.8.4
 
 Bugfix: de "wijzigen"-link in de bevestigingsmail miste de verwijzing naar dat ene item, waardoor je bij het klikken alsnog alle inventarisaties te zien kreeg in plaats van alleen die ene om te wijzigen. De link bevat nu ook het item, net als de "Link naar dit item"-knop en de redirect na het opslaan.

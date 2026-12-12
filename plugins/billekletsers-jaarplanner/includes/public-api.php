@@ -51,6 +51,7 @@ function bkp_public_api_events(WP_REST_Request $request) {
         $location = trim((string) get_post_meta($post->ID, '_bkp_location', true));
         $public_text = trim((string) get_post_meta($post->ID, '_bkp_public_text', true));
         $confirmed = get_post_meta($post->ID, '_bkp_confirmed', true) === '1';
+        $signup_url = function_exists('bkp_inventory_public_signup_url_for_event') ? bkp_inventory_public_signup_url_for_event($post->ID) : '';
         $items[] = array(
             'id' => (int) $post->ID,
             'title' => html_entity_decode(get_the_title($post), ENT_QUOTES, get_bloginfo('charset')),
@@ -60,6 +61,7 @@ function bkp_public_api_events(WP_REST_Request $request) {
             'location' => $location,
             'description' => $public_text,
             'confirmed' => $confirmed,
+            'signup_url' => $signup_url,
             'modified_gmt' => get_post_modified_time('c', true, $post),
         );
         $modified = get_post_modified_time('Y-m-d H:i:s', true, $post);

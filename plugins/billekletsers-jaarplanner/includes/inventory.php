@@ -131,6 +131,63 @@ function bkp_inventory_resolve_short_code($submitted) {
     return bkp_inventory_public_token();
 }
 
+/**
+ * Koppeling met een agenda-item (bkp_event). Hiermee kan de openbare website
+ * automatisch een inschrijflink voor deze inventarisatie tonen bij de
+ * bijbehorende activiteit, via het bestaande openbare REST-endpoint. Er wordt
+ * nooit iets gepubliceerd zonder dat de activiteit zelf ook al expliciet als
+ * openbaar is gemarkeerd.
+ */
+function bkp_inventory_linked_event_id($inventory_id) {
+    $event_id = absint(get_post_meta(absint($inventory_id), '_bkp_linked_event_id', true));
+    return ($event_id && get_post_type($event_id) === 'bkp_event' && get_post_status($event_id) !== false) ? $event_id : 0;
+}
+
+function bkp_inventory_event_options() {
+    $options = array(0 => 'Niet gekoppeld');
+    if (function_exists('bkp_events')) {
+        foreach (bkp_events() as $event) $options[(int) $event->ID] = $event->post_title;
+    }
+    return $options;
+}
+
+function bkp_render_inventory_event_select($name, $selected = 0, $class = '') {
+    $selected = absint($selected);
+    echo '<select name="'.esc_attr($name).'" class="'.esc_attr(trim('bkp-project-select '.$class)).'">';
+    foreach (bkp_inventory_event_options() as $id=>$label) {
+        echo '<option value="'.esc_attr($id).'" '.selected($selected, (int) $id, false).'>'.esc_html($label).'</option>';
+    }
+    echo '</select>';
+}
+
+/** Vindt de inventarisatie die aan dit agenda-item is gekoppeld, indien aanwezig. */
+function bkp_inventory_for_event($event_id) {
+    $event_id = absint($event_id);
+    if (!$event_id) return null;
+    $posts = get_posts(array(
+        'post_type' => 'bkp_inventory',
+        'post_status' => 'publish',
+        'posts_per_page' => 1,
+        'meta_key' => '_bkp_linked_event_id',
+        'meta_value' => $event_id,
+    ));
+    return $posts ? $posts[0] : null;
+}
+
+/**
+ * Openbare inschrijflink voor de inventarisatie die aan dit agenda-item is
+ * gekoppeld. Alleen gevuld wanneer die inventarisatie open staat voor
+ * reacties en er een openbare inschrijflink actief is; anders een lege
+ * string, zodat de openbare website niets te zien krijgt.
+ */
+function bkp_inventory_public_signup_url_for_event($event_id) {
+    $inventory = bkp_inventory_for_event($event_id);
+    if (!$inventory || !bkp_inventory_is_open($inventory)) return '';
+    $base_url = bkp_inventory_public_url();
+    if ($base_url === '') return '';
+    return add_query_arg('bkp_inventory_focus', $inventory->ID, $base_url);
+}
+
 /** Open inventarisaties eerst, daarna op sluitdatum, dan alfabetisch. */
 function bkp_inventory_sorted_for_display($inventories) {
     $list = array_values((array) $inventories);
@@ -476,6 +533,30 @@ function bkp_inventory_results_url($inventory_id) {
     return add_query_arg(array('page'=>'bkp-inventory-results', 'inventory_id'=>absint($inventory_id)), admin_url('admin.php'));
 }
 
+/**
+ * Verwijdert in één keer alle reacties van het huidige seizoen voor een
+ * inventarisatie, zodat iedereen opnieuw kan inschrijven. Eerdere seizoenen
+ * blijven onaangeroerd. Bestaande "wijzigen"-links in eerder verstuurde
+ * bevestigingsmails werken hierna niet meer, omdat de bijbehorende reacties
+ * (en dus hun edit-tokens) niet meer bestaan.
+ */
+function bkp_inventory_clear_handler() {
+    $inventory_id = absint($_POST['inventory_id'] ?? 0);
+    if (!current_user_can('edit_posts')) wp_die('Geen toegang.');
+    check_admin_referer('bkp_inventory_clear_' . $inventory_id);
+    $inventory = get_post($inventory_id);
+    if (!$inventory || $inventory->post_type !== 'bkp_inventory') wp_die('Inventarisatie niet gevonden.');
+
+    global $wpdb;
+    $season = bkp_inventory_current_season();
+    $wpdb->delete(bkp_inventory_response_table(), array('inventory_id'=>$inventory_id, 'season'=>$season), array('%d','%s'));
+
+    bkp_admin_set_notice('success', 'Alle reacties van dit seizoen zijn verwijderd. De inventarisatie staat weer leeg.');
+    wp_safe_redirect(bkp_inventory_results_url($inventory_id));
+    exit;
+}
+add_action('admin_post_bkp_inventory_clear', 'bkp_inventory_clear_handler');
+
 function bkp_inventory_export_url($inventory_id) {
     return wp_nonce_url(
         add_query_arg(array('action'=>'bkp_inventory_export', 'inventory_id'=>absint($inventory_id)), admin_url('admin-post.php')),
@@ -559,6 +640,13 @@ function bkp_inventory_admin_results_page() {
     bkp_admin_show_notice();
     echo '<p class="bkp-admin-lead">Reacties voor seizoen <strong>'.esc_html($season).'</strong>. Dezelfde naam opnieuw insturen werkt het bestaande aantal bij.</p>';
     echo '<p><a class="button" href="'.esc_url(admin_url('admin.php?page=bkp-inventories')).'">Terug naar inventarisaties</a> <a class="button button-primary" href="'.esc_url(bkp_inventory_export_url($inventory_id)).'">Exporteren naar Excel</a></p>';
+    if ($rows) {
+        echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" style="display:inline-block" onsubmit="return confirm(\'Weet je zeker dat je alle '.count($rows).' reacties van seizoen '.esc_js($season).' wilt verwijderen? Dit kan niet ongedaan worden gemaakt.\');">';
+        wp_nonce_field('bkp_inventory_clear_' . $inventory_id);
+        echo '<input type="hidden" name="action" value="bkp_inventory_clear"><input type="hidden" name="inventory_id" value="'.esc_attr($inventory_id).'">';
+        submit_button('Inventarisatie leeg gooien (dit seizoen)', 'delete', 'submit', false);
+        echo '</form><p class="description">Hiermee verdwijnen alle namen en aantallen van seizoen '.esc_html($season).'. Eerdere seizoenen blijven bewaard.</p>';
+    }
     echo '<div class="bkp-admin-cards bkp-inventory-result-cards"><div class="bkp-admin-card"><strong>'.esc_html(number_format_i18n($stats['total'])).'</strong><span>Totaal aantal</span></div><div class="bkp-admin-card"><strong>'.esc_html(number_format_i18n($stats['count'])).'</strong><span>Aantal namen</span></div><div class="bkp-admin-card"><strong>'.esc_html(bkp_inventory_status_label($inventory)).'</strong><span>Reactiestatus</span></div></div>';
 
     echo '<form method="post" class="bkp-grid-form">';

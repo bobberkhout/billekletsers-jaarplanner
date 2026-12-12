@@ -93,12 +93,12 @@ function bkp_sanitise_status($context, $value, $current='') {
     return bkp_status_default($context);
 }
 
-function bkp_render_status_select($name, $context, $value='', $class='') {
+function bkp_render_status_select($name, $context, $value='', $class='', $aria_label='') {
     $value = trim((string) $value);
     $options = bkp_status_options($context);
     if ($value === '') $value = bkp_status_default($context);
     $legacy = $value !== '' && !in_array($value, $options, true);
-    echo '<select name="'.esc_attr($name).'"'.($class !== '' ? ' class="'.esc_attr($class).'"' : '').'>';
+    echo '<select name="'.esc_attr($name).'"'.($class !== '' ? ' class="'.esc_attr($class).'"' : '').($aria_label !== '' ? ' aria-label="'.esc_attr($aria_label).'"' : '').'>';
     if ($legacy) echo '<option value="'.esc_attr($value).'" selected>Bestaand: '.esc_html($value).'</option>';
     foreach ($options as $status) {
         echo '<option value="'.esc_attr($status).'" '.selected($value, $status, false).'>'.esc_html($status).'</option>';
@@ -272,11 +272,35 @@ function bkp_inventory_meta_box_html($post) {
     bkp_meta_input($post,'_bkp_period','Periode');
     bkp_meta_input($post,'_bkp_due_date','Sluitdatum','date');
     echo '<tr><th>Open voor reacties</th><td><label><input type="checkbox" name="_bkp_inventory_open" value="1" '.checked(get_post_meta($post->ID,'_bkp_inventory_open',true),'1',false).'> Ja, leden mogen naam en aantal invullen</label></td></tr>';
+    if (function_exists('bkp_render_inventory_event_select')) {
+        echo '<tr><th>Gekoppeld agenda-item</th><td>';
+        bkp_render_inventory_event_select('_bkp_linked_event_id', function_exists('bkp_inventory_linked_event_id') ? bkp_inventory_linked_event_id($post->ID) : 0, 'regular-text');
+        echo '<p class="description">Staat het gekoppelde agenda-item ook op de openbare website (instelbaar bij het agenda-item zelf) en staat deze inventarisatie open voor reacties? Dan verschijnt daar automatisch een inschrijflink, zodat ook niet-leden zich via www.cvdebillekletsers.nl kunnen inschrijven.</p></td></tr>';
+    }
     bkp_meta_status_select($post,'_bkp_task_status','Interne status','inventories');
     bkp_meta_input($post,'_bkp_responsible','Verantwoordelijke'); bkp_meta_user_picker($post);
     bkp_meta_textarea($post,'_bkp_notes','Toelichting');
     $stats=function_exists('bkp_inventory_response_stats')?bkp_inventory_response_stats($post->ID):array('count'=>0,'total'=>0);
     echo '<tr><th>Reacties huidig seizoen</th><td><strong>'.esc_html(number_format_i18n($stats['total'])).' totaal</strong> uit '.esc_html(number_format_i18n($stats['count'])).' naam/namen. <a href="'.esc_url(bkp_inventory_results_url($post->ID)).'">Resultaten bekijken</a></td></tr>';
+
+    if ((string) get_post_meta($post->ID,'_bkp_inventory_open',true) === '1' && function_exists('bkp_inventory_public_url')) {
+        $share_url = bkp_inventory_public_url();
+        if ($share_url !== '') {
+            $item_url = add_query_arg('bkp_inventory_focus', $post->ID, $share_url);
+            $due = trim((string) get_post_meta($post->ID,'_bkp_due_date',true));
+            $subject = 'Inventarisatie geopend: ' . $post->post_title;
+            $body = "Beste leden,\n\nDe inventarisatie \"" . $post->post_title . "\" staat open. Vul hieronder je naam en aantal in:\n\n" . $item_url . "\n\n";
+            if ($due !== '' && function_exists('bkp_format_date')) $body .= 'Dit kan tot ' . bkp_format_date($due) . ".\n\n";
+            $body .= "Alvast bedankt!";
+            echo '<tr><th>E-mailconcept</th><td>';
+            echo '<p class="description">Deze inventarisatie staat open: hieronder staat alvast een kant-en-klaar bericht met de inschrijflink. Kopieer het en verstuur het zelf, bijvoorbeeld via MailerLite.</p>';
+            echo '<p><label for="bkp-inv-mail-subject"><strong>Onderwerp</strong></label><br><input type="text" class="large-text code" readonly id="bkp-inv-mail-subject" value="'.esc_attr($subject).'" onclick="this.select()"></p>';
+            echo '<p><label for="bkp-inv-mail-body"><strong>Bericht</strong></label><br><textarea class="large-text code" rows="7" readonly id="bkp-inv-mail-body" onclick="this.select()">'.esc_textarea($body).'</textarea></p>';
+            echo '<p><button type="button" class="button button-secondary" onclick="var s=document.getElementById(\'bkp-inv-mail-subject\'),b=document.getElementById(\'bkp-inv-mail-body\');var t=s.value+String.fromCharCode(10)+String.fromCharCode(10)+b.value;if(navigator.clipboard){navigator.clipboard.writeText(t);}else{b.select();document.execCommand(\'copy\');}this.textContent=\'Gekopieerd!\';var btn=this;window.setTimeout(function(){btn.textContent=\'Onderwerp + bericht kopiëren\';},2000);">Onderwerp + bericht kopiëren</button></p>';
+            echo '</td></tr>';
+        }
+    }
+
     echo '</tbody></table>';
 }
 function bkp_action_meta_box_html($post) {
@@ -314,7 +338,15 @@ function bkp_save_meta($post_id) {
         if(trim((string)get_post_meta($post_id,'_bkp_project_season',true))==='') update_post_meta($post_id,'_bkp_project_season',sanitize_text_field((string)get_option('bkp_season','')));
         if(trim((string)get_post_meta($post_id,'_bkp_project_status',true))==='') update_post_meta($post_id,'_bkp_project_status','Voorbereiding');
     }
-    if (get_post_type($post_id)==='bkp_inventory') update_post_meta($post_id,'_bkp_inventory_open',isset($_POST['_bkp_inventory_open'])?'1':'0');
+    if (get_post_type($post_id)==='bkp_inventory') {
+        update_post_meta($post_id,'_bkp_inventory_open',isset($_POST['_bkp_inventory_open'])?'1':'0');
+        $linked_event_id = isset($_POST['_bkp_linked_event_id']) ? absint(wp_unslash($_POST['_bkp_linked_event_id'])) : 0;
+        if ($linked_event_id && get_post_type($linked_event_id) === 'bkp_event' && get_post_status($linked_event_id) !== false) {
+            update_post_meta($post_id, '_bkp_linked_event_id', $linked_event_id);
+        } else {
+            delete_post_meta($post_id, '_bkp_linked_event_id');
+        }
+    }
     if (get_post_type($post_id)==='bkp_event') {
         update_post_meta($post_id,'_bkp_confirmed',isset($_POST['_bkp_confirmed'])?'1':'0');
         update_post_meta($post_id,'_bkp_public_web',isset($_POST['_bkp_public_web'])?'1':'0');
