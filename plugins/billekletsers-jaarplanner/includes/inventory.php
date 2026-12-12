@@ -140,7 +140,7 @@ function bkp_inventory_resolve_short_code($submitted) {
  */
 function bkp_inventory_linked_event_id($inventory_id) {
     $event_id = absint(get_post_meta(absint($inventory_id), '_bkp_linked_event_id', true));
-    return ($event_id && get_post_type($event_id) === 'bkp_event' && get_post_status($event_id) !== false) ? $event_id : 0;
+    return (function_exists('bkp_event_id_is_valid') && bkp_event_id_is_valid($event_id)) ? $event_id : 0;
 }
 
 function bkp_inventory_event_options() {

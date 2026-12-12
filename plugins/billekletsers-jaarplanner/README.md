@@ -1,3 +1,7 @@
+# Billekletsers Jaarplanner 1.8.6
+
+Bugfix: het veld "Agenda-item" bij inventarisaties (voor de koppeling met de openbare website, zie 1.8.5) stond alleen op het losse, niet-gebruikte bewerkscherm van WordPress zelf en was daardoor nergens te zien. De kolom "Agenda-item" staat nu ook in het echte inventarisatiescherm: zowel bij Jaarplanner → Inventarisaties in het beheerdermenu als in het frontend-bewerkscherm voor leden met bewerkrechten.
+
 # Billekletsers Jaarplanner 1.8.5
 
 Twee nieuwe mogelijkheden bij inventarisaties:

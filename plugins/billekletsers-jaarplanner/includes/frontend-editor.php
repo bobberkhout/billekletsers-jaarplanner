@@ -133,6 +133,12 @@ function bkp_front_save_grid($entity, $config) {
                 else delete_post_meta($post_id, $meta);
                 continue;
             }
+            if ($field['type'] === 'event') {
+                $value = absint($row[$key] ?? 0);
+                if ($value && bkp_event_id_is_valid($value)) update_post_meta($post_id, $meta, $value);
+                else delete_post_meta($post_id, $meta);
+                continue;
+            }
             if ($field['type'] === 'status') $value = bkp_sanitise_status($field['status_context'] ?? '', $row[$key] ?? '', $id ? get_post_meta($post_id, $meta, true) : '');
             elseif ($field['type'] === 'checkbox') $value = !empty($row[$key]) ? '1' : '0';
             elseif ($field['type'] === 'textarea') $value = sanitize_textarea_field($row[$key] ?? '');
@@ -351,6 +357,8 @@ function bkp_front_render_field($field_key, $field, $index, $post=null) {
         bkp_render_user_picker($name, $post ? bkp_get_linked_user_ids($id) : array(), 'bkp-user-picker--frontend');
     } elseif ($field['type'] === 'project') {
         bkp_render_project_select($name, absint($value), 'bkp-project-select--frontend');
+    } elseif ($field['type'] === 'event') {
+        bkp_render_inventory_event_select($name, absint($value), 'bkp-project-select--frontend');
     } elseif ($field['type'] === 'status') {
         bkp_render_status_select($name, $field['status_context'] ?? '', (string) $value);
     } elseif ($field['type'] === 'hidden_text') {

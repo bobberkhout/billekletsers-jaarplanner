@@ -341,7 +341,7 @@ function bkp_save_meta($post_id) {
     if (get_post_type($post_id)==='bkp_inventory') {
         update_post_meta($post_id,'_bkp_inventory_open',isset($_POST['_bkp_inventory_open'])?'1':'0');
         $linked_event_id = isset($_POST['_bkp_linked_event_id']) ? absint(wp_unslash($_POST['_bkp_linked_event_id'])) : 0;
-        if ($linked_event_id && get_post_type($linked_event_id) === 'bkp_event' && get_post_status($linked_event_id) !== false) {
+        if ($linked_event_id && bkp_event_id_is_valid($linked_event_id)) {
             update_post_meta($post_id, '_bkp_linked_event_id', $linked_event_id);
         } else {
             delete_post_meta($post_id, '_bkp_linked_event_id');
@@ -498,6 +498,10 @@ function bkp_get_posts_ordered($post_type,$category='') {
 function bkp_events() {
     $events=get_posts(array('post_type'=>'bkp_event','post_status'=>'publish','posts_per_page'=>-1));
     usort($events,function($a,$b){$ad=(string)get_post_meta($a->ID,'_bkp_date',true);$bd=(string)get_post_meta($b->ID,'_bkp_date',true);if($ad&&!$bd)return -1;if(!$ad&&$bd)return 1;if($ad!==$bd)return strcmp($ad,$bd);$ar=(int)get_post_meta($a->ID,'_bkp_source_row',true);$br=(int)get_post_meta($b->ID,'_bkp_source_row',true);return $ar<=>$br;}); return $events;
+}
+function bkp_event_id_is_valid($event_id) {
+    $event_id = absint($event_id);
+    return $event_id && get_post_type($event_id) === 'bkp_event' && get_post_status($event_id) !== false;
 }
 function bkp_tasks($category='') { return bkp_get_posts_ordered('bkp_task',$category); }
 

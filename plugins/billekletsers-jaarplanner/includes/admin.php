@@ -103,6 +103,7 @@ function bkp_admin_entity_configs() {
                 'period'=>array('label'=>'Periode','type'=>'text','meta'=>'_bkp_period'),
                 'due_date'=>array('label'=>'Sluitdatum','type'=>'date','meta'=>'_bkp_due_date'),
                 'open'=>array('label'=>'Open','type'=>'checkbox','meta'=>'_bkp_inventory_open'),
+                'linked_event_id'=>array('label'=>'Agenda-item','type'=>'event','meta'=>'_bkp_linked_event_id'),
                 'status'=>array('label'=>'Interne status','type'=>'status','status_context'=>'inventories','meta'=>'_bkp_task_status'),
                 'responsible'=>array('label'=>'Verantwoordelijke','type'=>'text','meta'=>'_bkp_responsible'),
                 'assigned_users'=>array('label'=>'Gekoppelde gebruikers','type'=>'users','meta'=>'_bkp_assigned_user_ids'),
@@ -455,6 +456,12 @@ function bkp_admin_save_grid($entity,$config) {
                 else delete_post_meta($post_id,$meta);
                 continue;
             }
+            if($field['type']==='event') {
+                $value=absint($row[$key]??0);
+                if($value && bkp_event_id_is_valid($value)) update_post_meta($post_id,$meta,$value);
+                else delete_post_meta($post_id,$meta);
+                continue;
+            }
             if($field['type']==='status') $value=bkp_sanitise_status($field['status_context']??'', $row[$key]??'', $id?get_post_meta($post_id,$meta,true):'');
             elseif($field['type']==='checkbox') $value=!empty($row[$key])?'1':'0';
             elseif($field['type']==='textarea') $value=sanitize_textarea_field($row[$key]??'');
@@ -561,6 +568,7 @@ function bkp_admin_render_grid_row($entity,$config,$post,$index) {
         elseif($field['type']==='users') bkp_render_user_picker($name,$post?bkp_get_linked_user_ids($id):array(),'bkp-user-picker--grid');
         elseif($field['type']==='checkbox') echo '<label class="bkp-switch"><input type="checkbox" name="'.esc_attr($name).'" value="1" '.checked((string)$value,'1',false).'><span></span></label>';
         elseif($field['type']==='project') bkp_render_project_select($name,absint($value),'bkp-project-select--grid');
+        elseif($field['type']==='event') bkp_render_inventory_event_select($name,absint($value),'bkp-project-select--grid');
         elseif($field['type']==='status') bkp_render_status_select($name,$field['status_context']??'',(string)$value);
         elseif($field['type']==='hidden_text') echo '<input type="hidden" name="'.esc_attr($name).'" value="'.esc_attr($value).'"><span class="bkp-muted-label">'.esc_html($value?:'—').'</span>';
         elseif($field['type']==='textarea') echo '<textarea name="'.esc_attr($name).'" rows="2">'.esc_textarea($value).'</textarea>';
